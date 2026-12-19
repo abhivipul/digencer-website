@@ -19,6 +19,16 @@
     n.replaceWith(f);
   });
 
+  /* map: a live Google Map loads on the real website; inside the Claude preview the drawn map stays */
+  (() => {
+    if (/claude\.ai$|claudeusercontent\.com$|claude\.site$/i.test(location.hostname)) return; /* preview blocks map frames; any real website loads the live map */
+    $$('.map').forEach(m => {
+    const f = document.createElement('iframe'); f.title = 'Digencer Consulting office on Google Maps'; f.loading = 'lazy'; f.referrerPolicy = 'no-referrer-when-downgrade';
+    f.src = 'https://www.google.com/maps?q=D13+Tagore+Nagar+Near+Pachpedi+Naka+Raipur+Chhattisgarh&output=embed';
+    m.prepend(f); m.classList.add('live');
+    });
+  })();
+
   /* day / night switch: remembered on this device */
   const root = document.documentElement, themeBtn = $('#theme');
   const setTheme = dark => { root.classList.toggle('dark', dark); themeBtn.setAttribute('aria-pressed', dark); themeBtn.setAttribute('aria-label', dark ? 'Switch to day mode' : 'Switch to night mode'); try { localStorage.setItem('dg-theme', dark ? 'dark' : 'light'); } catch (e) {} if (window.__setSceneDark) window.__setSceneDark(dark); };
@@ -39,7 +49,24 @@
   menu.onclick = () => setMenu(!nav.classList.contains('open'));
   nav.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
   addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
-  $('#form').addEventListener('submit', e => { e.preventDefault(); $('#status').textContent = 'This preview is not connected to an inbox yet, so your message was not sent.'; });
+  /* contact form: posts to /api/send (Vercel/Node) or send.php (PHP hosting); both mail info@digencer.com through Brevo */
+  const form = $('#form'), status = $('#status'), sendBtn = form.querySelector('button[type=submit]');
+  const preview = /claude\.ai$|claudeusercontent\.com$|claude\.site$/i.test(location.hostname) || location.protocol === 'file:';
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (preview) { status.textContent = 'This preview is not connected to an inbox, so your message was not sent. On the live website it goes to info@digencer.com.'; return; }
+    const data = Object.fromEntries(new FormData(form));
+    sendBtn.disabled = true; const label = sendBtn.textContent; sendBtn.textContent = 'Sending…'; status.textContent = '';
+    try {
+      const opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) };
+      let r = await fetch('/api/send', opts).catch(() => null);           // Vercel / Node server
+      if (!r || r.status === 404 || r.status === 405) r = await fetch('send.php', opts); // PHP server (cPanel, Hostinger, VPS with PHP)
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.ok) { form.reset(); status.textContent = 'Thank you! Your message has been sent. Our team will get back to you shortly.'; }
+      else status.textContent = j.error || 'Sorry, the message could not be sent. Please call +91 72238 28180 or email info@digencer.com.';
+    } catch (err) { status.textContent = 'Sorry, the message could not be sent. Please call +91 72238 28180 or email info@digencer.com.'; }
+    sendBtn.disabled = false; sendBtn.textContent = label;
+  });
 
   /* pointer: tilt cards, magnetic buttons */
   let mx0 = -1e4, my0 = -1e4;

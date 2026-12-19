@@ -1,0 +1,44 @@
+DIGENCER WEBSITE - CONTACT FORM ON VERCEL (Brevo)
+=================================================
+
+The form posts to /api/send (file: api/send.js), a Vercel serverless function.
+It reads the Brevo API key from a Vercel Environment Variable, so the key is NEVER in git.
+
+1. Brevo: Senders, Domains & Dedicated IPs > Senders > add abhishek.digencer@gmail.com
+   and click the verification link Brevo emails to it.
+
+2. Vercel: Project > Settings > Environment Variables > add
+      Name:  BREVO_API_KEY
+      Value: (your Brevo API key)
+      Environments: Production, Preview (tick both)
+   Optional (defaults already set in the code):
+      BREVO_SENDER_EMAIL = abhishek.digencer@gmail.com
+      FORM_TO_EMAIL      = info@digencer.com
+      FORM_BCC_EMAIL     = abhishekmishra8674@gmail.com  (hidden copy; empty value = no BCC)
+
+3. Push the website folder to git as it is (index.html, scene.js, ui.js, logos, clients/, api/send.js,
+   .gitignore). Do NOT add brevo-config.php or any file with the key. .gitignore already blocks
+   .env and brevo-config.php.
+
+4. Redeploy on Vercel (Deployments > ... > Redeploy) so the new variable is picked up.
+
+5. Open the live site, send a test message. It should arrive at info@digencer.com within a minute.
+   Replying to that mail answers the visitor directly.
+
+If git refused your push because of the key
+- The key is inside a commit. Remove the file and rewrite that commit before pushing, e.g.:
+      git rm --cached brevo-config.php
+      git commit --amend --no-edit        (if the key was added in the last commit)
+  If it went in an older commit, it's simpler to start a fresh commit history or ask for help.
+- Then delete that key in Brevo and create a new one (it has been seen by GitHub's scanner),
+  and put the NEW key only in Vercel's Environment Variables.
+
+If the mail does not arrive
+- Check spam in info@digencer.com.
+- Vercel > Project > Logs (Functions) shows "Brevo error ..." with the reason.
+- Brevo > Transactional > Logs shows each attempt (e.g. "sender not verified").
+- For best delivery later, authenticate the digencer.com domain in Brevo and set
+  BREVO_SENDER_EMAIL to something like website@digencer.com.
+
+Map
+- The footer map loads the live Google Map on Vercel (and on any real domain). No key needed.

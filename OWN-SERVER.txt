@@ -1,0 +1,48 @@
+DIGENCER WEBSITE - PUBLISHING ON YOUR OWN SERVER
+================================================
+
+The same files work on Vercel and on your own server. The form tries /api/send (Vercel or Node)
+first and falls back to send.php (PHP) automatically.
+
+A) SHARED HOSTING / cPanel / Hostinger hosting (PHP) - easiest
+   1. Upload everything into public_html EXCEPT brevo-config.php:
+      index.html, scene.js, ui.js, logo.png, logo-light.png, clients/, send.php
+      (api/ is not needed here, but it does no harm.)
+   2. Put your Brevo key in brevo-config.php and upload it ONE folder ABOVE public_html.
+   3. Hosting panel > SSL > turn on free SSL (Let's Encrypt) so the site opens on https://
+   4. Domain: point digencer.com to the hosting (A record to the server IP, or the host's nameservers).
+
+B) VPS (Ubuntu with nginx) - your own machine
+   1. sudo apt install nginx php-fpm php-curl certbot python3-certbot-nginx
+   2. Copy the files to /var/www/digencer (git clone or upload).
+   3. Put brevo-config.php in /var/www (one level above /var/www/digencer) with your key,
+      then: sudo chown root:www-data /var/www/brevo-config.php && sudo chmod 640 /var/www/brevo-config.php
+   4. nginx site (/etc/nginx/sites-available/digencer):
+
+      server {
+        server_name digencer.com www.digencer.com;
+        root /var/www/digencer;
+        index index.html;
+        location / { try_files $uri $uri/ =404; }
+        location = /send.php {
+          include snippets/fastcgi-php.conf;
+          fastcgi_pass unix:/run/php/php-fpm.sock;   # check the exact socket name in /run/php/
+        }
+        location ~ /\.(git|env) { deny all; }
+        location /api/ { return 404; }               # form then uses send.php
+      }
+
+      sudo ln -s /etc/nginx/sites-available/digencer /etc/nginx/sites-enabled/
+      sudo nginx -t && sudo systemctl reload nginx
+   5. DNS: A record for digencer.com and www to the VPS IP.
+   6. SSL: sudo certbot --nginx -d digencer.com -d www.digencer.com
+
+Updating the site later (git)
+   - On the server: cd /var/www/digencer && git pull
+   - brevo-config.php is in .gitignore and lives outside the site folder, so the key never goes to git.
+
+After publishing, check
+   - https://digencer.com opens with the padlock.
+   - Footer shows the live Google Map.
+   - Send a test from the form; it should reach info@digencer.com (check spam the first time).
+   - WhatsApp button opens chat with +91 72238 28180.

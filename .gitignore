@@ -1,0 +1,5 @@
+.env
+.env.*
+brevo-config.php
+node_modules/
+.vercel/
