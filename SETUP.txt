@@ -4,7 +4,7 @@ DIGENCER WEBSITE - CONTACT FORM ON VERCEL (Brevo)
 The form posts to /api/send (file: api/send.js), a Vercel serverless function.
 It reads the Brevo API key from a Vercel Environment Variable, so the key is NEVER in git.
 
-1. Brevo: Senders, Domains & Dedicated IPs > Senders > add abhishek.digencer@gmail.com
+1. Brevo: Senders, Domains & Dedicated IPs > Senders > add abhishek.mishra@digencer.com
    and click the verification link Brevo emails to it.
 
 2. Vercel: Project > Settings > Environment Variables > add
@@ -12,7 +12,7 @@ It reads the Brevo API key from a Vercel Environment Variable, so the key is NEV
       Value: (your Brevo API key)
       Environments: Production, Preview (tick both)
    Optional (defaults already set in the code):
-      BREVO_SENDER_EMAIL = abhishek.digencer@gmail.com
+      BREVO_SENDER_EMAIL = abhishek.mishra@digencer.com
       FORM_TO_EMAIL      = info@digencer.com
       FORM_BCC_EMAIL     = abhishekmishra8674@gmail.com  (hidden copy; empty value = no BCC)
 

@@ -63,7 +63,7 @@
       if (!r || r.status === 404 || r.status === 405) r = await fetch('send.php', opts); // PHP server (cPanel, Hostinger, VPS with PHP)
       const j = await r.json().catch(() => ({}));
       if (r.ok && j.ok) { form.reset(); status.textContent = 'Thank you! Your message has been sent. Our team will get back to you shortly.'; }
-      else status.textContent = j.error || 'Sorry, the message could not be sent. Please call +91 72238 28180 or email info@digencer.com.';
+      else { status.textContent = (j.error || 'Sorry, the message could not be sent. Please call +91 72238 28180 or email info@digencer.com.') + (j.detail ? ' [' + j.detail + ']' : ''); if (j.detail) console.warn('Form error:', j.detail); }
     } catch (err) { status.textContent = 'Sorry, the message could not be sent. Please call +91 72238 28180 or email info@digencer.com.'; }
     sendBtn.disabled = false; sendBtn.textContent = label;
   });

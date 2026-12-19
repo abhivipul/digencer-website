@@ -121,4 +121,6 @@ if ($code >= 200 && $code < 300) {
 }
 
 error_log('Digencer form: Brevo error ' . $code . ' ' . $err . ' ' . $res);
-reply(502, ['ok' => false, 'error' => 'Sorry, the message could not be sent. Please call +91 72238 28180 or email info@digencer.com.']);
+$bj = json_decode((string)$res, true);
+$detail = 'Brevo ' . $code . ' ' . (is_array($bj) ? trim(($bj['code'] ?? '') . ': ' . ($bj['message'] ?? ''), ': ') : ($err ?: substr((string)$res, 0, 200)));
+reply(502, ['ok' => false, 'error' => 'Sorry, the message could not be sent. Please call +91 72238 28180 or email info@digencer.com.', 'detail' => $detail]);

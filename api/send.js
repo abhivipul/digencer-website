@@ -2,7 +2,7 @@
 // The form on the site posts here; this sends the enquiry to info@digencer.com through Brevo.
 // Set these in Vercel > Project > Settings > Environment Variables (never in the code or in git):
 //   BREVO_API_KEY      your Brevo API key (required)
-//   BREVO_SENDER_EMAIL abhishek.digencer@gmail.com (optional, this is the default)
+//   BREVO_SENDER_EMAIL abhishek.mishra@digencer.com (optional, this is the default)
 //   FORM_TO_EMAIL      info@digencer.com (optional, this is the default)
 //   FORM_BCC_EMAIL     abhishekmishra8674@gmail.com (optional default; set it to an empty value for no BCC)
 
@@ -50,7 +50,7 @@ module.exports = async (req, res) => {
       method: 'POST',
       headers: { accept: 'application/json', 'content-type': 'application/json', 'api-key': key },
       body: JSON.stringify({
-        sender: { name: 'Digencer Website', email: process.env.BREVO_SENDER_EMAIL || 'abhishek.digencer@gmail.com' },
+        sender: { name: 'Digencer Website', email: process.env.BREVO_SENDER_EMAIL || 'abhishek.mishra@digencer.com' },
         to: [{ email: process.env.FORM_TO_EMAIL || 'info@digencer.com', name: 'Digencer Consulting' }],
         replyTo: { email, name },
         ...((process.env.FORM_BCC_EMAIL ?? 'abhishekmishra8674@gmail.com') ? { bcc: [{ email: process.env.FORM_BCC_EMAIL ?? 'abhishekmishra8674@gmail.com' }] } : {}),
@@ -60,9 +60,11 @@ module.exports = async (req, res) => {
       })
     });
     if (r.ok) return res.status(200).json({ ok: true });
-    console.error('Brevo error', r.status, await r.text());
+    const t = await r.text(); console.error('Brevo error', r.status, t);
+    let m = ''; try { const e = JSON.parse(t); m = [e.code, e.message].filter(Boolean).join(': '); } catch { m = t.slice(0, 200); }
+    return res.status(502).json({ ok: false, error: FAIL, detail: `Brevo ${r.status} ${m}`.trim() });
   } catch (err) {
     console.error('Brevo request failed', err);
+    return res.status(502).json({ ok: false, error: FAIL, detail: 'Could not reach Brevo: ' + (err && err.message) });
   }
-  return res.status(502).json({ ok: false, error: FAIL });
 };
