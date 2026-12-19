@@ -3,7 +3,7 @@
 // Set these in Vercel > Project > Settings > Environment Variables (never in the code or in git):
 //   BREVO_API_KEY      your Brevo API key (required)
 //   BREVO_SENDER_EMAIL abhishek.mishra@digencer.com (optional, this is the default)
-//   FORM_TO_EMAIL      info@digencer.com (optional, this is the default)
+//   FORM_TO_EMAIL      anurag.chauhan@digencer.com (optional, this is the default)
 //   FORM_BCC_EMAIL     abhishekmishra8674@gmail.com (optional default; set it to an empty value for no BCC)
 
 const hits = new Map(); // simple per-instance rate limit: 5 messages per IP per hour
@@ -46,7 +46,7 @@ module.exports = async (req, res) => {
   const text = `New enquiry from digencer.com\n\nName: ${name}\nEmail: ${email}\nContact number: ${phone || '-'}\nBusiness name: ${business || '-'}\n\nMessage:\n${message}\n`;
 
   const sender = { name: 'Digencer Website', email: process.env.BREVO_SENDER_EMAIL || 'abhishek.mishra@digencer.com' };
-  const toEmail = (process.env.FORM_TO_EMAIL || 'info@digencer.com').trim();
+  const toEmail = (process.env.FORM_TO_EMAIL || 'anurag.chauhan@digencer.com').trim();
   const bccList = (process.env.FORM_BCC_EMAIL ?? 'abhishekmishra8674@gmail.com')
     .split(',').map(s => s.trim()).filter(e => e && e.toLowerCase() !== toEmail.toLowerCase());
   const basePayload = {
