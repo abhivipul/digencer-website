@@ -49,20 +49,106 @@
   menu.onclick = () => setMenu(!nav.classList.contains('open'));
   nav.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
   addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
+  /* country code flag picker + 10-digit phone restriction */
+  const COUNTRIES = [
+    ['IN', 'India', '+91', '<rect width="24" height="5.3" fill="#FF9933"/><rect y="5.3" width="24" height="5.4" fill="#fff"/><rect y="10.7" width="24" height="5.3" fill="#138808"/><circle cx="12" cy="8" r="2" fill="none" stroke="#000080" stroke-width=".9"/><circle cx="12" cy="8" r=".5" fill="#000080"/>'],
+    ['AE', 'United Arab Emirates', '+971', '<rect width="24" height="5.3" fill="#00732F"/><rect y="5.3" width="24" height="5.4" fill="#fff"/><rect y="10.7" width="24" height="5.3" fill="#000"/><rect width="6.5" height="16" fill="#FF0000"/>'],
+    ['US', 'United States', '+1', '<rect width="24" height="16" fill="#B22234"/><path d="M0 2.3h24M0 4.8h24M0 7.3h24M0 9.8h24M0 12.3h24M0 14.8h24" stroke="#fff" stroke-width="1.2"/><rect width="10.5" height="8.6" fill="#3C3B6E"/><path d="M2 2h1M5 2h1M8 2h1M3.5 4h1M6.5 4h1M2 6h1M5 6h1M8 6h1" stroke="#fff" stroke-width="1" stroke-linecap="round"/>'],
+    ['GB', 'United Kingdom', '+44', '<rect width="24" height="16" fill="#012169"/><path d="M0 0l24 16M24 0L0 16" stroke="#fff" stroke-width="2.8"/><path d="M0 0l24 16M24 0L0 16" stroke="#C8102E" stroke-width="1.3"/><path d="M12 0v16M0 8h24" stroke="#fff" stroke-width="4.6"/><path d="M12 0v16M0 8h24" stroke="#C8102E" stroke-width="2.6"/>'],
+    ['CA', 'Canada', '+1', '<rect width="24" height="16" fill="#fff"/><rect width="6" height="16" fill="#FF0000"/><rect x="18" width="6" height="16" fill="#FF0000"/><path d="M12 3.4l1 2.2 2-.5-.8 2 1.6 1-2 .9.3 1.4-2.1-.3v2.5h-.6v-2.5l-2.1.3.3-1.4-2-.9 1.6-1-.8-2 2 .5z" fill="#FF0000"/>'],
+    ['AU', 'Australia', '+61', '<rect width="24" height="16" fill="#00008B"/><rect width="11" height="8" fill="#012169"/><path d="M0 0l11 8M11 0L0 8" stroke="#fff" stroke-width="1.3"/><path d="M5.5 0v8M0 4h11" stroke="#fff" stroke-width="2.2"/><path d="M5.5 0v8M0 4h11" stroke="#C8102E" stroke-width="1.2"/><circle cx="17.5" cy="4.2" r=".9" fill="#fff"/><circle cx="20.5" cy="7.5" r=".9" fill="#fff"/><circle cx="17.2" cy="12" r="1.1" fill="#fff"/><circle cx="5.5" cy="12" r="1.4" fill="#fff"/>'],
+    ['SG', 'Singapore', '+65', '<rect width="24" height="8" fill="#EF3340"/><rect y="8" width="24" height="8" fill="#fff"/><circle cx="6" cy="4" r="2.4" fill="#fff"/><circle cx="6.9" cy="4" r="2" fill="#EF3340"/>'],
+    ['SA', 'Saudi Arabia', '+966', '<rect width="24" height="16" fill="#006C35"/><path d="M6 6.5h12M7.5 8.5h9M6 11h12" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/>'],
+    ['QA', 'Qatar', '+974', '<rect width="24" height="16" fill="#8D1B3D"/><path d="M0 0h7.5l2 1.6-2 1.6 2 1.6-2 1.6 2 1.6-2 1.6 2 1.6-2 1.6 2 1.6-2 1.6H0z" fill="#fff"/>'],
+    ['KW', 'Kuwait', '+965', '<rect width="24" height="5.3" fill="#007A3D"/><rect y="5.3" width="24" height="5.4" fill="#fff"/><rect y="10.7" width="24" height="5.3" fill="#CE1126"/><path d="M0 0l6.5 5.3v5.4L0 16z" fill="#000"/>'],
+    ['OM', 'Oman', '+968', '<rect width="24" height="5.3" fill="#fff"/><rect y="5.3" width="24" height="5.4" fill="#DB161B"/><rect y="10.7" width="24" height="5.3" fill="#008000"/><rect width="7" height="16" fill="#DB161B"/>'],
+    ['BH', 'Bahrain', '+973', '<rect width="24" height="16" fill="#CE1126"/><path d="M0 0h7l2.4 1.6L7 3.2l2.4 1.6L7 6.4 9.4 8 7 9.6l2.4 1.6L7 12.8l2.4 1.6L7 16H0z" fill="#fff"/>'],
+    ['DE', 'Germany', '+49', '<rect width="24" height="5.3" fill="#000"/><rect y="5.3" width="24" height="5.4" fill="#DD0000"/><rect y="10.7" width="24" height="5.3" fill="#FFCE00"/>'],
+    ['FR', 'France', '+33', '<rect width="8" height="16" fill="#0055A4"/><rect x="8" width="8" height="16" fill="#fff"/><rect x="16" width="8" height="16" fill="#EF4135"/>'],
+    ['NL', 'Netherlands', '+31', '<rect width="24" height="5.3" fill="#AE1C28"/><rect y="5.3" width="24" height="5.4" fill="#fff"/><rect y="10.7" width="24" height="5.3" fill="#21468B"/>'],
+    ['CH', 'Switzerland', '+41', '<rect width="24" height="16" fill="#FF0000"/><path d="M12 3.5v9M7.5 8h9" stroke="#fff" stroke-width="3"/>'],
+    ['MY', 'Malaysia', '+60', '<rect width="24" height="16" fill="#CC0001"/><path d="M0 2.3h24M0 4.8h24M0 7.3h24M0 9.8h24M0 12.3h24M0 14.8h24" stroke="#fff" stroke-width="1.2"/><rect width="12" height="8.6" fill="#010066"/><circle cx="5" cy="4.3" r="2.2" fill="#FFCC00"/><circle cx="5.8" cy="4.3" r="1.9" fill="#010066"/>'],
+    ['ID', 'Indonesia', '+62', '<rect width="24" height="8" fill="#FF0000"/><rect y="8" width="24" height="8" fill="#fff"/>'],
+    ['NP', 'Nepal', '+977', '<rect width="24" height="16" fill="#F4F1FA"/><path d="M4 1l12 6.5H8.5L16 15H4z" fill="#DC143C" stroke="#003893" stroke-width="1.2" stroke-linejoin="round"/>'],
+    ['BD', 'Bangladesh', '+880', '<rect width="24" height="16" fill="#006A4E"/><circle cx="10.5" cy="8" r="4.5" fill="#F42A41"/>'],
+    ['LK', 'Sri Lanka', '+94', '<rect width="24" height="16" fill="#FFBE29"/><rect x="1.5" y="1.5" width="3.2" height="13" fill="#00534E"/><rect x="4.7" y="1.5" width="3.2" height="13" fill="#EB7400"/><rect x="9" y="1.5" width="13.5" height="13" fill="#8D153A"/>'],
+    ['JP', 'Japan', '+81', '<rect width="24" height="16" fill="#fff"/><circle cx="12" cy="8" r="4.2" fill="#BC002D"/>'],
+    ['KR', 'South Korea', '+82', '<rect width="24" height="16" fill="#fff"/><circle cx="12" cy="8" r="4" fill="#CD2E3A"/><path d="M8 8a4 4 0 0 0 8 0 2 2 0 0 1-4 0 2 2 0 0 0-4 0z" fill="#0047A0"/>'],
+    ['ZA', 'South Africa', '+27', '<rect width="24" height="8" fill="#E03C31"/><rect y="8" width="24" height="8" fill="#001489"/><path d="M0 0l10 8-10 8" fill="none" stroke="#fff" stroke-width="3.6"/><path d="M0 0l10 8-10 8M10 8h14" fill="none" stroke="#007749" stroke-width="2.4"/><path d="M0 2l7.5 6L0 14z" fill="#000" stroke="#FFB81C" stroke-width="1"/>']
+  ];
+  const flagSvg = markup => `<svg viewBox="0 0 24 16" aria-hidden="true">${markup}</svg>`;
+
   /* contact form: posts to /api/send (Vercel/Node) or send.php (PHP hosting); both mail info@digencer.com through Brevo */
   const form = $('#form'), status = $('#status'), sendBtn = form.querySelector('button[type=submit]');
+  const phoneIn = $('#phone-in'), phCnt = $('#phCnt'), ccWrap = $('#ccWrap'), ccBtn = $('#ccBtn'), ccFlag = $('#ccFlag'), ccDial = $('#ccDial'), ccMenu = $('#ccMenu'), ccSearch = $('#ccSearch'), ccList = $('#ccList');
+  let selectedCountry = COUNTRIES[0];
+
+  const renderCountryBtn = () => {
+    ccFlag.innerHTML = flagSvg(selectedCountry[3]);
+    ccDial.textContent = selectedCountry[2];
+    ccBtn.setAttribute('aria-label', `Country dial code, ${selectedCountry[1]} ${selectedCountry[2]}`);
+  };
+  const renderCountryList = (q = '') => {
+    const term = q.trim().toLowerCase();
+    const matches = COUNTRIES.filter(c => !term || c[1].toLowerCase().includes(term) || c[2].includes(term) || c[0].toLowerCase().includes(term));
+    ccList.innerHTML = matches.length
+      ? matches.map(c => `<li role="presentation"><button type="button" class="cc-opt" role="option" data-iso="${c[0]}" aria-selected="${c[0] === selectedCountry[0]}"><span class="cc-flag">${flagSvg(c[3])}</span><span class="cc-name">${c[1]}</span><span class="cc-dial">${c[2]}</span></button></li>`).join('')
+      : '<li class="cc-empty">No matching country</li>';
+  };
+  const setMenuOpen = open => {
+    ccMenu.hidden = !open;
+    ccBtn.setAttribute('aria-expanded', open);
+    if (open) { ccSearch.value = ''; renderCountryList(); setTimeout(() => ccSearch.focus(), 10); }
+  };
+  const syncPhoneCount = () => {
+    const len = phoneIn.value.length;
+    phCnt.textContent = `${len}/10`;
+    phCnt.classList.toggle('ok', len === 10);
+  };
+
+  renderCountryBtn();
+  renderCountryList();
+  syncPhoneCount();
+
+  ccBtn.addEventListener('click', () => setMenuOpen(ccMenu.hidden));
+  ccSearch.addEventListener('input', () => renderCountryList(ccSearch.value));
+  ccList.addEventListener('click', e => {
+    const opt = e.target.closest('.cc-opt');
+    if (!opt) return;
+    selectedCountry = COUNTRIES.find(c => c[0] === opt.dataset.iso) || COUNTRIES[0];
+    renderCountryBtn();
+    setMenuOpen(false);
+    phoneIn.focus();
+  });
+  document.addEventListener('click', e => { if (!ccMenu.hidden && !ccWrap.contains(e.target)) setMenuOpen(false); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !ccMenu.hidden) { setMenuOpen(false); ccBtn.focus(); } });
+
+  phoneIn.addEventListener('input', () => {
+    const digits = phoneIn.value.replace(/\D/g, '').slice(0, 10);
+    if (phoneIn.value !== digits) phoneIn.value = digits;
+    phoneIn.setCustomValidity('');
+    syncPhoneCount();
+  });
+
   const preview = /claude\.ai$|claudeusercontent\.com$|claude\.site$/i.test(location.hostname) || location.protocol === 'file:';
   form.addEventListener('submit', async e => {
     e.preventDefault();
+    const phoneDigits = phoneIn.value.replace(/\D/g, '');
+    if (phoneDigits && phoneDigits.length !== 10) {
+      status.textContent = 'Please enter a valid 10-digit contact number.';
+      phoneIn.focus();
+      return;
+    }
     if (preview) { status.textContent = 'This preview is not connected to an inbox, so your message was not sent. On the live website it goes to info@digencer.com.'; return; }
     const data = Object.fromEntries(new FormData(form));
+    data.phone = phoneDigits ? `${selectedCountry[2]} ${phoneDigits}` : '';
     sendBtn.disabled = true; const label = sendBtn.textContent; sendBtn.textContent = 'Sending…'; status.textContent = '';
     try {
       const opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) };
       let r = await fetch('/api/send', opts).catch(() => null);           // Vercel / Node server
       if (!r || r.status === 404 || r.status === 405) r = await fetch('send.php', opts); // PHP server (cPanel, Hostinger, VPS with PHP)
       const j = await r.json().catch(() => ({}));
-      if (r.ok && j.ok) { form.reset(); status.textContent = 'Thank you! Your message has been sent. Our team will get back to you shortly.'; }
+      if (r.ok && j.ok) { form.reset(); selectedCountry = COUNTRIES[0]; renderCountryBtn(); syncPhoneCount(); status.textContent = 'Thank you! Your message has been sent. Our team will get back to you shortly.'; }
       else { status.textContent = (j.error || 'Sorry, the message could not be sent. Please call +91 72238 28180 or email info@digencer.com.') + (j.detail ? ' [' + j.detail + ']' : ''); if (j.detail) console.warn('Form error:', j.detail); }
     } catch (err) { status.textContent = 'Sorry, the message could not be sent. Please call +91 72238 28180 or email info@digencer.com.'; }
     sendBtn.disabled = false; sendBtn.textContent = label;

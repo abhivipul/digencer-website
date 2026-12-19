@@ -32,8 +32,8 @@ module.exports = async (req, res) => {
   if (!name || !message || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(422).json({ ok: false, error: 'Please fill in your name, a valid email and your message.' });
   }
-  if (phone && !/^[0-9+\-\s]{7,20}$/.test(phone)) {
-    return res.status(422).json({ ok: false, error: 'Please enter a valid contact number.' });
+  if (phone && !/^(\+[0-9]{1,4}\s)?[0-9]{10}$/.test(phone)) {
+    return res.status(422).json({ ok: false, error: 'Please enter a valid 10-digit contact number.' });
   }
 
   const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
@@ -45,24 +45,41 @@ module.exports = async (req, res) => {
   const html = `<div style="font-family:Arial,sans-serif;font-size:15px;color:#24152F"><h2 style="color:#290B55;margin:0 0 12px">New enquiry from digencer.com</h2><table cellspacing="0" style="border-collapse:collapse;width:100%;max-width:640px">${row('Name', name)}${row('Email', email)}${row('Contact number', phone)}${row('Business name', business)}${row('Message', message)}</table><p style="color:#77717F;font-size:13px;margin-top:16px">Sent from the contact form on digencer.com. Reply to this email to answer ${esc(name)} directly.</p></div>`;
   const text = `New enquiry from digencer.com\n\nName: ${name}\nEmail: ${email}\nContact number: ${phone || '-'}\nBusiness name: ${business || '-'}\n\nMessage:\n${message}\n`;
 
-  try {
+  const sender = { name: 'Digencer Website', email: process.env.BREVO_SENDER_EMAIL || 'abhishek.mishra@digencer.com' };
+  const toEmail = (process.env.FORM_TO_EMAIL || 'info@digencer.com').trim();
+  const bccList = (process.env.FORM_BCC_EMAIL ?? 'abhishekmishra8674@gmail.com')
+    .split(',').map(s => s.trim()).filter(e => e && e.toLowerCase() !== toEmail.toLowerCase());
+  const basePayload = {
+    sender,
+    replyTo: { email, name },
+    subject: `New website enquiry: ${name}${business ? ` (${business})` : ''}`,
+    htmlContent: html,
+    textContent: text
+  };
+  const sendMail = async to => {
     const r = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
       headers: { accept: 'application/json', 'content-type': 'application/json', 'api-key': key },
-      body: JSON.stringify({
-        sender: { name: 'Digencer Website', email: process.env.BREVO_SENDER_EMAIL || 'abhishek.mishra@digencer.com' },
-        to: [{ email: process.env.FORM_TO_EMAIL || 'info@digencer.com', name: 'Digencer Consulting' }],
-        replyTo: { email, name },
-        ...((process.env.FORM_BCC_EMAIL ?? 'abhishekmishra8674@gmail.com') ? { bcc: [{ email: process.env.FORM_BCC_EMAIL ?? 'abhishekmishra8674@gmail.com' }] } : {}),
-        subject: `New website enquiry: ${name}${business ? ` (${business})` : ''}`,
-        htmlContent: html,
-        textContent: text
-      })
+      body: JSON.stringify({ ...basePayload, to })
     });
-    if (r.ok) return res.status(200).json({ ok: true });
-    const t = await r.text(); console.error('Brevo error', r.status, t);
+    if (r.ok) return { ok: true };
+    const t = await r.text();
     let m = ''; try { const e = JSON.parse(t); m = [e.code, e.message].filter(Boolean).join(': '); } catch { m = t.slice(0, 200); }
-    return res.status(502).json({ ok: false, error: FAIL, detail: `Brevo ${r.status} ${m}`.trim() });
+    return { ok: false, status: r.status, raw: t, detail: `Brevo ${r.status} ${m}`.trim() };
+  };
+
+  try {
+    // Send main mail and each copy separately so neither recipient sees the other in To/Cc/Bcc
+    const mainRes = await sendMail([{ email: toEmail, name: 'Digencer Consulting' }]);
+    if (!mainRes.ok) {
+      console.error('Brevo error', mainRes.status, mainRes.raw);
+      return res.status(502).json({ ok: false, error: FAIL, detail: mainRes.detail });
+    }
+    for (const copyEmail of bccList) {
+      const copyRes = await sendMail([{ email: copyEmail }]);
+      if (!copyRes.ok) console.error('Brevo copy error', copyRes.status, copyRes.raw);
+    }
+    return res.status(200).json({ ok: true });
   } catch (err) {
     console.error('Brevo request failed', err);
     return res.status(502).json({ ok: false, error: FAIL, detail: 'Could not reach Brevo: ' + (err && err.message) });

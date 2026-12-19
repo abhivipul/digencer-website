@@ -53,8 +53,8 @@ $message  = $clean('message', 5000);
 if ($name === '' || $message === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
     reply(422, ['ok' => false, 'error' => 'Please fill in your name, a valid email and your message.']);
 }
-if ($phone !== '' && !preg_match('/^[0-9+\-\s]{7,20}$/', $phone)) {
-    reply(422, ['ok' => false, 'error' => 'Please enter a valid contact number.']);
+if ($phone !== '' && !preg_match('/^(\+[0-9]{1,4}\s)?[0-9]{10}$/', $phone)) {
+    reply(422, ['ok' => false, 'error' => 'Please enter a valid 10-digit contact number.']);
 }
 
 /* Simple rate limit: 5 messages per visitor IP per hour */
@@ -86,41 +86,54 @@ $html = '<div style="font-family:Arial,sans-serif;font-size:15px;color:#24152F">
 $text = "New enquiry from digencer.com\n\nName: $name\nEmail: $email\nContact number: " . ($phone ?: '-') .
         "\nBusiness name: " . ($business ?: '-') . "\n\nMessage:\n$message\n";
 
-$payload = [
+$basePayload = [
     'sender'      => ['name' => $config['sender_name'], 'email' => $config['sender_email']],
-    'to'          => [['email' => $config['to_email'], 'name' => 'Digencer Consulting']],
     'replyTo'     => ['email' => $email, 'name' => $name],
     'subject'     => 'New website enquiry: ' . $name . ($business !== '' ? ' (' . $business . ')' : ''),
     'htmlContent' => $html,
     'textContent' => $text,
 ];
 
-if (!empty($config['bcc_email']) && filter_var($config['bcc_email'], FILTER_VALIDATE_EMAIL)) {
-    $payload['bcc'] = [['email' => $config['bcc_email']]];
+function sendBrevoMail($apiKey, $payload) {
+    $ch = curl_init('https://api.brevo.com/v3/smtp/email');
+    curl_setopt_array($ch, [
+        CURLOPT_POST           => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT        => 15,
+        CURLOPT_HTTPHEADER     => [
+            'accept: application/json',
+            'content-type: application/json',
+            'api-key: ' . $apiKey,
+        ],
+        CURLOPT_POSTFIELDS     => json_encode($payload),
+    ]);
+    $res  = curl_exec($ch);
+    $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $err  = curl_error($ch);
+    curl_close($ch);
+    return [$code >= 200 && $code < 300, $code, $err, $res];
 }
 
-$ch = curl_init('https://api.brevo.com/v3/smtp/email');
-curl_setopt_array($ch, [
-    CURLOPT_POST           => true,
-    CURLOPT_RETURNTRANSFER => true,
-    CURLOPT_TIMEOUT        => 15,
-    CURLOPT_HTTPHEADER     => [
-        'accept: application/json',
-        'content-type: application/json',
-        'api-key: ' . $config['api_key'],
-    ],
-    CURLOPT_POSTFIELDS     => json_encode($payload),
+// Send main mail and hidden copy separately so neither recipient sees the other in To/Cc/Bcc
+[$ok, $code, $err, $res] = sendBrevoMail($config['api_key'], $basePayload + [
+    'to' => [['email' => $config['to_email'], 'name' => 'Digencer Consulting']],
 ]);
-$res  = curl_exec($ch);
-$code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-$err  = curl_error($ch);
-curl_close($ch);
 
-if ($code >= 200 && $code < 300) {
-    reply(200, ['ok' => true]);
+if (!$ok) {
+    error_log('Digencer form: Brevo error ' . $code . ' ' . $err . ' ' . $res);
+    $bj = json_decode((string)$res, true);
+    $detail = 'Brevo ' . $code . ' ' . (is_array($bj) ? trim(($bj['code'] ?? '') . ': ' . ($bj['message'] ?? ''), ': ') : ($err ?: substr((string)$res, 0, 200)));
+    reply(502, ['ok' => false, 'error' => 'Sorry, the message could not be sent. Please call +91 72238 28180 or email info@digencer.com.', 'detail' => $detail]);
 }
 
-error_log('Digencer form: Brevo error ' . $code . ' ' . $err . ' ' . $res);
-$bj = json_decode((string)$res, true);
-$detail = 'Brevo ' . $code . ' ' . (is_array($bj) ? trim(($bj['code'] ?? '') . ': ' . ($bj['message'] ?? ''), ': ') : ($err ?: substr((string)$res, 0, 200)));
-reply(502, ['ok' => false, 'error' => 'Sorry, the message could not be sent. Please call +91 72238 28180 or email info@digencer.com.', 'detail' => $detail]);
+$bcc = trim((string)($config['bcc_email'] ?? ''));
+if ($bcc !== '' && filter_var($bcc, FILTER_VALIDATE_EMAIL) && strcasecmp($bcc, $config['to_email']) !== 0) {
+    [$copyOk, $copyCode, $copyErr, $copyRes] = sendBrevoMail($config['api_key'], $basePayload + [
+        'to' => [['email' => $bcc]],
+    ]);
+    if (!$copyOk) {
+        error_log('Digencer form: Brevo copy error ' . $copyCode . ' ' . $copyErr . ' ' . $copyRes);
+    }
+}
+
+reply(200, ['ok' => true]);

@@ -279,6 +279,46 @@ label{font-size:14px;display:grid;gap:4px}
 input,textarea{font:500 16px Figtree,sans-serif;color:var(--ink);border:0;border-bottom:1.5px solid #D9D0E8;border-radius:0;background:transparent;padding:8px 0;width:100%}
 input:focus,textarea:focus{border-color:var(--p)}textarea{resize:vertical;min-height:80px}
 form .btn{justify-content:center}#status{font-size:14px;color:var(--p)}
+.field{font-size:14px;display:grid;gap:4px;position:relative}
+.ph-row{display:flex;align-items:center;gap:10px;border-bottom:1.5px solid #D9D0E8;padding:4px 0 6px;transition:border-color .25s}
+.ph-row:focus-within{border-color:var(--p)}
+.ph-row input{border:0;padding:4px 0;flex:1;min-width:0}
+.ph-cnt{font-size:12px;font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums;flex:none;transition:color .2s}
+.ph-cnt.ok{color:#15803D}
+.cc-wrap{position:relative;flex:none}
+.cc-btn{display:inline-flex;align-items:center;gap:7px;padding:6px 10px 6px 8px;border:0;border-radius:99px;background:var(--lav);color:var(--p);font:600 13.5px/1 Figtree,sans-serif;cursor:pointer;transition:background .25s,transform .2s,box-shadow .25s}
+.cc-btn:hover{background:#E5D9F6;box-shadow:0 4px 12px rgba(41,11,85,.12)}
+.cc-btn:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.cc-flag{display:inline-flex;width:22px;height:15px;border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px rgba(41,11,85,.14);flex:none}
+.cc-flag svg{width:100%;height:100%;display:block}
+.cc-chev{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s}
+.cc-btn[aria-expanded=true] .cc-chev{transform:rotate(180deg)}
+.cc-menu{position:absolute;left:0;top:calc(100% + 8px);width:min(300px,78vw);background:#fff;border:1px solid #E6DCF4;border-radius:18px;box-shadow:0 22px 50px rgba(41,11,85,.2);padding:8px;z-index:40;animation:ccfade .18s cubic-bezier(.16,1,.3,1)}
+.cc-menu[hidden]{display:none}
+@keyframes ccfade{from{opacity:0;transform:translateY(-6px) scale(.98)}}
+.cc-search{width:100%;border:0;border-bottom:1.5px solid #EAE2F6;padding:8px 10px;font:500 14px Figtree,sans-serif;color:var(--ink);background:transparent;margin-bottom:6px}
+.cc-search:focus{border-color:var(--p);outline:none}
+.cc-list{list-style:none;max-height:220px;overflow-y:auto;display:grid;gap:2px;padding-right:2px}
+.cc-opt{width:100%;display:flex;align-items:center;gap:10px;padding:8px 10px;border:0;border-radius:11px;background:transparent;color:var(--ink);font:500 14px Figtree,sans-serif;text-align:left;cursor:pointer;transition:background .15s}
+.cc-opt:hover,.cc-opt:focus-visible{background:var(--lav);outline:none}
+.cc-opt[aria-selected=true]{background:var(--p);color:#fff}
+.cc-opt .cc-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cc-opt .cc-dial{font-weight:600;opacity:.78;font-variant-numeric:tabular-nums}
+.cc-empty{padding:14px 10px;text-align:center;font-size:13.5px;color:var(--mute)}
+html.dark form{position:relative;z-index:2}
+html.dark .ph-row{border-bottom-color:#3A2760}
+html.dark .ph-row:focus-within{border-color:var(--y)}
+html.dark .ph-cnt.ok{color:#4ADE80}
+html.dark .cc-btn{background:#2A1650;color:#F4EEFF}
+html.dark .cc-btn:hover{background:#382068}
+html.dark .cc-btn:focus-visible{outline-color:var(--y)}
+html.dark .cc-menu{background:#1D0E3A;border-color:#3A2760;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+html.dark .cc-search{border-bottom-color:#3A2760;color:#F4EEFF}
+html.dark .cc-search:focus{border-color:var(--y)}
+html.dark .cc-opt{color:#EDE6F7}
+html.dark .cc-opt:hover,html.dark .cc-opt:focus-visible{background:#2A1650}
+html.dark .cc-opt[aria-selected=true]{background:var(--y);color:var(--p)}
+html.dark #status{color:var(--y)}
 @media(max-width:700px){.contact .cols{grid-template-columns:1fr}}
 </style>
 <section class="contact" id="contact" data-shape="0"><div class="wrap cols" style="width:100%">
@@ -286,7 +326,24 @@ form .btn{justify-content:center}#status{font-size:14px;color:var(--p)}
   <form id="form" class="r">
     <label>Name<input name="name" autocomplete="name" required></label>
     <label>Email<input type="email" name="email" autocomplete="email" required></label>
-    <label>Contact Number<input type="tel" name="phone" autocomplete="tel" inputmode="tel" pattern="[0-9+ \-]{7,16}" placeholder="+91"></label>
+    <div class="field">
+      <label for="phone-in">Contact Number</label>
+      <div class="ph-row">
+        <div class="cc-wrap" id="ccWrap">
+          <button type="button" class="cc-btn" id="ccBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="Country dial code, India +91">
+            <span class="cc-flag" id="ccFlag" aria-hidden="true"></span>
+            <span id="ccDial">+91</span>
+            <svg class="cc-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
+          </button>
+          <div class="cc-menu" id="ccMenu" hidden>
+            <input type="search" class="cc-search" id="ccSearch" placeholder="Search country or +code…" aria-label="Search country or dial code" autocomplete="off">
+            <ul class="cc-list" id="ccList" role="listbox" aria-label="Country dial codes"></ul>
+          </div>
+        </div>
+        <input id="phone-in" type="tel" name="phone" autocomplete="tel-national" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" placeholder="10-digit number">
+        <span class="ph-cnt" id="phCnt" aria-hidden="true">0/10</span>
+      </div>
+    </div>
     <label>Business Name<input name="business" autocomplete="organization"></label>
     <label>Message<textarea name="message" required></textarea></label>
     <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
