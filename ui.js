@@ -29,12 +29,12 @@
     });
   })();
 
-  /* day / night switch: remembered on this device */
-  const root = document.documentElement, themeBtn = $('#theme');
-  const setTheme = dark => { root.classList.toggle('dark', dark); themeBtn.setAttribute('aria-pressed', dark); themeBtn.setAttribute('aria-label', dark ? 'Switch to day mode' : 'Switch to night mode'); try { localStorage.setItem('dg-theme', dark ? 'dark' : 'light'); } catch (e) {} if (window.__setSceneDark) window.__setSceneDark(dark); };
-  let saved = null; try { saved = localStorage.getItem('dg-theme'); } catch (e) {}
-  setTheme(saved !== 'light');
-  themeBtn.addEventListener('click', () => setTheme(!root.classList.contains('dark')));
+  /* day / night switch: dark by default, user choice remembered on this device */
+  const root = document.documentElement, themeBtn = $('#theme'), THEME_KEY = 'dg-theme-v2';
+  const setTheme = (dark, save) => { root.classList.toggle('dark', dark); themeBtn.setAttribute('aria-pressed', dark); themeBtn.setAttribute('aria-label', dark ? 'Switch to day mode' : 'Switch to night mode'); if (save) { try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch (e) {} } if (window.__setSceneDark) window.__setSceneDark(dark); };
+  let saved = null; try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
+  setTheme(saved !== 'light', false);
+  themeBtn.addEventListener('click', () => setTheme(!root.classList.contains('dark'), true));
 
   /* reveal on scroll */
   if ('IntersectionObserver' in window && !still) {
