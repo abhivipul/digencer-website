@@ -33,7 +33,7 @@
   const root = document.documentElement, themeBtn = $('#theme');
   const setTheme = dark => { root.classList.toggle('dark', dark); themeBtn.setAttribute('aria-pressed', dark); themeBtn.setAttribute('aria-label', dark ? 'Switch to day mode' : 'Switch to night mode'); try { localStorage.setItem('dg-theme', dark ? 'dark' : 'light'); } catch (e) {} if (window.__setSceneDark) window.__setSceneDark(dark); };
   let saved = null; try { saved = localStorage.getItem('dg-theme'); } catch (e) {}
-  setTheme(saved === 'dark');
+  setTheme(saved !== 'light');
   themeBtn.addEventListener('click', () => setTheme(!root.classList.contains('dark')));
 
   /* reveal on scroll */
