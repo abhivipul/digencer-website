@@ -126,13 +126,20 @@ if (!$ok) {
     reply(502, ['ok' => false, 'error' => 'Sorry, the message could not be sent. Please call +91 72238 28180 or email info@digencer.com.', 'detail' => $detail]);
 }
 
-$bcc = trim((string)($config['bcc_email'] ?? ''));
-if ($bcc !== '' && filter_var($bcc, FILTER_VALIDATE_EMAIL) && strcasecmp($bcc, $config['to_email']) !== 0) {
-    [$copyOk, $copyCode, $copyErr, $copyRes] = sendBrevoMail($config['api_key'], $basePayload + [
-        'to' => [['email' => $bcc]],
-    ]);
-    if (!$copyOk) {
-        error_log('Digencer form: Brevo copy error ' . $copyCode . ' ' . $copyErr . ' ' . $copyRes);
+$rawBcc = $config['bcc_email'] ?? '';
+$bccItems = is_array($rawBcc) ? $rawBcc : explode(',', (string)$rawBcc);
+$seen = [strtolower($config['to_email']) => true];
+foreach ($bccItems as $item) {
+    $bcc = trim((string)$item);
+    $key = strtolower($bcc);
+    if ($bcc !== '' && filter_var($bcc, FILTER_VALIDATE_EMAIL) && !isset($seen[$key])) {
+        $seen[$key] = true;
+        [$copyOk, $copyCode, $copyErr, $copyRes] = sendBrevoMail($config['api_key'], $basePayload + [
+            'to' => [['email' => $bcc]],
+        ]);
+        if (!$copyOk) {
+            error_log('Digencer form: Brevo copy error ' . $copyCode . ' ' . $copyErr . ' ' . $copyRes);
+        }
     }
 }
 
