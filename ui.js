@@ -34,7 +34,180 @@
   const setTheme = (dark, save) => { root.classList.toggle('dark', dark); themeBtn.setAttribute('aria-pressed', dark); themeBtn.setAttribute('aria-label', dark ? 'Switch to day mode' : 'Switch to night mode'); if (save) { try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch (e) {} } if (window.__setSceneDark) window.__setSceneDark(dark); };
   let saved = null; try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
   setTheme(saved !== 'light', false);
-  themeBtn.addEventListener('click', () => setTheme(!root.classList.contains('dark'), true));
+
+  let activeVT = null, audioCtx = null;
+  const playDropSound = nextDark => {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const ctx = audioCtx, now = ctx.currentTime;
+
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0.65, now);
+      master.connect(ctx.destination);
+
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(nextDark ? 2400 : 3400, now);
+      lp.frequency.exponentialRampToValueAtTime(nextDark ? 780 : 1250, now + 1.1);
+      lp.connect(master);
+
+      /* soft water-pool echo */
+      const delay = ctx.createDelay(0.5);
+      delay.delayTime.value = 0.14;
+      const fb = ctx.createGain();
+      fb.gain.value = 0.25;
+      const echoLp = ctx.createBiquadFilter();
+      echoLp.type = 'lowpass';
+      echoLp.frequency.value = 1500;
+      lp.connect(delay);
+      delay.connect(echoLp);
+      echoLp.connect(fb);
+      fb.connect(delay);
+      echoLp.connect(master);
+
+      /* liquid water-drop plop */
+      const dropOsc = ctx.createOscillator(), dropGain = ctx.createGain();
+      dropOsc.type = 'sine';
+      dropOsc.frequency.setValueAtTime(nextDark ? 460 : 540, now);
+      dropOsc.frequency.exponentialRampToValueAtTime(nextDark ? 980 : 1260, now + 0.085);
+      dropGain.gain.setValueAtTime(0.0001, now);
+      dropGain.gain.linearRampToValueAtTime(0.15, now + 0.012);
+      dropGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.17);
+      dropOsc.connect(dropGain);
+      dropGain.connect(lp);
+      dropOsc.start(now);
+      dropOsc.stop(now + 0.19);
+
+      /* magical shimmer chime */
+      const notes = nextDark ? [659.25, 587.33, 493.88, 739.99] : [523.25, 659.25, 783.99, 1046.5];
+      const offsets = nextDark ? [0.03, 0.09, 0.17, 0.26] : [0.03, 0.08, 0.14, 0.21];
+      notes.forEach((freq, i) => {
+        const t = now + offsets[i];
+        const osc = ctx.createOscillator(), g = ctx.createGain();
+        osc.type = i % 2 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.042, t + 0.025);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.78);
+        osc.connect(g);
+        g.connect(lp);
+        osc.start(t);
+        osc.stop(t + 0.82);
+      });
+    } catch (e) {}
+  };
+
+  const makeDropFx = (nextDark, ox, oy) => {
+    const old = $('#drop-fx'); if (old) old.remove();
+    const fx = document.createElement('div');
+    fx.id = 'drop-fx';
+    fx.className = nextDark ? 'to-dark' : 'to-light';
+    fx.style.setProperty('--ox', `${ox}px`);
+    fx.style.setProperty('--oy', `${oy}px`);
+    fx.setAttribute('aria-hidden', 'true');
+    fx.innerHTML = '<div class="dw dw-c"></div><div class="dw dw-1"></div><div class="dw dw-2"></div><div class="dw dw-3"></div>';
+    document.body.appendChild(fx);
+    return fx;
+  };
+  const animateDropWaves = (targetCore, targetW1, targetW2, targetW3, targetRoot, ox, oy, maxR) => {
+    const ease = 'cubic-bezier(0.32, 0, 0.15, 1)', dur = 1050, endScale = maxR / 40;
+    const anims = [];
+    if (targetRoot) {
+      anims.push(document.documentElement.animate(
+        { clipPath: [`circle(0px at ${ox}px ${oy}px)`, `circle(${maxR}px at ${ox}px ${oy}px)`] },
+        { duration: dur, easing: ease, fill: 'both', pseudoElement: targetRoot }
+      ));
+    }
+    const coreEl = targetCore ? document.documentElement : $('#drop-fx .dw-c');
+    const w1El = targetW1 ? document.documentElement : $('#drop-fx .dw-1');
+    const w2El = targetW2 ? document.documentElement : $('#drop-fx .dw-2');
+    const w3El = targetW3 ? document.documentElement : $('#drop-fx .dw-3');
+    if (coreEl) {
+      anims.push(coreEl.animate(
+        [
+          { transform: 'scale(0.15)', opacity: 0.95, offset: 0 },
+          { transform: 'scale(1.6)', opacity: 0.7, offset: 0.45 },
+          { transform: 'scale(3.4)', opacity: 0, offset: 1 }
+        ],
+        Object.assign({ duration: 520, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' }, targetCore ? { pseudoElement: targetCore } : {})
+      ));
+    }
+    if (w1El) {
+      anims.push(w1El.animate(
+        [
+          { transform: 'scale(0)', opacity: 0.9, offset: 0 },
+          { transform: `scale(${(endScale * 0.68).toFixed(4)})`, opacity: 0.85, offset: 0.62 },
+          { transform: `scale(${endScale.toFixed(4)})`, opacity: 0, offset: 1 }
+        ],
+        Object.assign({ duration: dur, easing: ease, fill: 'both' }, targetW1 ? { pseudoElement: targetW1 } : {})
+      ));
+    }
+    if (w2El) {
+      anims.push(w2El.animate(
+        [
+          { transform: 'scale(0)', opacity: 0, offset: 0 },
+          { transform: `scale(${(endScale * 0.25).toFixed(4)})`, opacity: 0.65, offset: 0.22 },
+          { transform: `scale(${(endScale * 0.92).toFixed(4)})`, opacity: 0, offset: 1 }
+        ],
+        Object.assign({ duration: 1100, delay: 120, easing: ease, fill: 'both' }, targetW2 ? { pseudoElement: targetW2 } : {})
+      ));
+    }
+    if (w3El) {
+      anims.push(w3El.animate(
+        [
+          { transform: 'scale(0)', opacity: 0, offset: 0 },
+          { transform: `scale(${(endScale * 0.2).toFixed(4)})`, opacity: 0.45, offset: 0.25 },
+          { transform: `scale(${(endScale * 0.82).toFixed(4)})`, opacity: 0, offset: 1 }
+        ],
+        Object.assign({ duration: 1150, delay: 230, easing: ease, fill: 'both' }, targetW3 ? { pseudoElement: targetW3 } : {})
+      ));
+    }
+    return anims;
+  };
+  themeBtn.addEventListener('click', () => {
+    const nextDark = !root.classList.contains('dark');
+    if (still) { setTheme(nextDark, true); return; }
+    playDropSound(nextDark);
+    const rect = themeBtn.getBoundingClientRect();
+    const ox = rect.left + rect.width / 2, oy = rect.top + rect.height / 2;
+    const maxR = Math.hypot(Math.max(ox, innerWidth - ox), Math.max(oy, innerHeight - oy)) + 36;
+    if (activeVT && activeVT.skipTransition) { try { activeVT.skipTransition(); } catch (e) {} }
+    if (!document.startViewTransition) {
+      const fx = makeDropFx(nextDark, ox, oy);
+      setTheme(nextDark, true);
+      const anims = animateDropWaves(null, null, null, null, null, ox, oy, maxR);
+      Promise.all(anims.map(a => a.finished.catch(() => {}))).then(() => fx.remove());
+      return;
+    }
+    root.classList.add('theme-vt');
+    let fx = null;
+    const vt = document.startViewTransition(() => {
+      setTheme(nextDark, true);
+      if (window.__redrawScene) window.__redrawScene();
+      fx = makeDropFx(nextDark, ox, oy);
+    });
+    activeVT = vt;
+    vt.ready.then(() => {
+      animateDropWaves(
+        '::view-transition-new(drop-core)',
+        '::view-transition-new(drop-wave-1)',
+        '::view-transition-new(drop-wave-2)',
+        '::view-transition-new(drop-wave-3)',
+        '::view-transition-new(root)',
+        ox, oy, maxR
+      );
+    }).catch(() => {});
+    vt.finished.finally(() => {
+      if (activeVT === vt) {
+        activeVT = null;
+        root.classList.remove('theme-vt');
+      }
+      if (fx) fx.remove();
+    });
+  });
 
   /* reveal on scroll */
   if ('IntersectionObserver' in window && !still) {
@@ -214,6 +387,7 @@
   const canvas = $('#gl'); let scene = null;
   try { scene = window.Scene(canvas); } catch (err) { console.warn('3D unavailable', err); }
   window.__setSceneDark = d => { if (scene && scene.setDark) scene.setDark(d); };
+  window.__redrawScene = () => { if (scene && t0 !== null && !document.hidden) draw3d((performance.now() - t0) / 1000, document.documentElement.clientWidth, innerHeight); };
   window.__setSceneDark(document.documentElement.classList.contains('dark'));
   const chapters = $$('.ch'), anchors = [$('.hero'), ...chapters, $('#contact')];
   let tapped = false, hover = 0, spin = 0;

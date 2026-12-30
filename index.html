@@ -5,6 +5,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Digencer Consulting | Best Digital Marketing Agency in Raipur</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <meta name="claude:search" content="Homepage for Digencer Consulting with a 3D particle field that changes shape as you scroll, kinetic typography and animated service cards. Light editorial design in purple and yellow, with FAQ and an enquiry form.">
 <meta name="description" content="Digencer Consulting is a top marketing agency in Raipur for best digital marketing: Meta Ads, Google Ads, SEO, social media management, brand strategy, WhatsApp chatbots, AI voice agents and web development.">
 <meta name="keywords" content="best digital marketing in Raipur, best marketing agency Raipur, Raipur top marketing agency, digital marketing agency Raipur, social media marketing Raipur, Meta Ads, Google Ads, SEO, WhatsApp chatbot, brand strategy, IT consulting company India, digital transformation consulting, dedicated development team India, digital experience platform services, headless CMS development, website personalisation services, Sitecore development company, Sitecore XM Cloud migration, Sitecore upgrade services, Sitecore support India, Optimizely development partner, Episerver upgrade, Optimizely CMS 12 migration, Optimizely commerce development, AI automation services India, AI agents for business, WhatsApp automation for business">
@@ -629,6 +632,28 @@ html.dark .fqc{background:linear-gradient(140deg,#3A1C78,#24124A)}
 html.dark .big span:not(:last-child){color:#F4EEFF}html.dark .big span:hover,html.dark .big span.hv{color:var(--y)}
 html.dark #bar{background:linear-gradient(90deg,#7B3FE4,#B48CFF,var(--y))}
 body,header,.sec,.logos,.mq,.why,.orbit,form,footer,.sl button,.ring span{transition:background-color .45s,color .45s}
+
+/* water-drop magical theme transition from toggle button */
+html.theme-vt,html.theme-vt *{transition:none!important}
+::view-transition-group(root){z-index:1}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-old(root){z-index:1}
+::view-transition-new(root){z-index:2;will-change:clip-path}
+::view-transition-group(drop-core),::view-transition-group(drop-wave-1),::view-transition-group(drop-wave-2),::view-transition-group(drop-wave-3){z-index:20;pointer-events:none}
+::view-transition-old(drop-core),::view-transition-new(drop-core),
+::view-transition-old(drop-wave-1),::view-transition-new(drop-wave-1),
+::view-transition-old(drop-wave-2),::view-transition-new(drop-wave-2),
+::view-transition-old(drop-wave-3),::view-transition-new(drop-wave-3){animation:none;mix-blend-mode:normal}
+#drop-fx{position:fixed;inset:0;pointer-events:none;z-index:99999}
+#drop-fx .dw{position:fixed;left:var(--ox,50%);top:var(--oy,50%);border-radius:50%;pointer-events:none;will-change:transform,opacity}
+#drop-fx .dw-c{width:76px;height:76px;margin:-38px 0 0 -38px;view-transition-name:drop-core;background:radial-gradient(circle,#fff 0%,rgba(245,217,0,.9) 28%,rgba(123,63,228,.45) 58%,transparent 75%);filter:blur(1.5px)}
+#drop-fx.to-dark .dw-c{background:radial-gradient(circle,#FFF9D6 0%,rgba(245,217,0,.88) 26%,rgba(155,107,255,.65) 58%,transparent 75%)}
+#drop-fx .dw-1{width:80px;height:80px;margin:-40px 0 0 -40px;view-transition-name:drop-wave-1;background:radial-gradient(circle,transparent 82%,rgba(123,63,228,.16) 89%,rgba(245,217,0,.52) 94.5%,rgba(255,255,255,.88) 98%,transparent 100%);filter:blur(.5px)}
+#drop-fx.to-dark .dw-1{background:radial-gradient(circle,transparent 82%,rgba(123,63,228,.24) 89%,rgba(180,140,255,.65) 94.5%,rgba(245,217,0,.82) 97.8%,rgba(255,255,255,.88) 99%,transparent 100%)}
+#drop-fx .dw-2{width:80px;height:80px;margin:-40px 0 0 -40px;view-transition-name:drop-wave-2;background:radial-gradient(circle,transparent 85%,rgba(123,63,228,.14) 91%,rgba(245,217,0,.38) 96%,transparent 100%);filter:blur(.7px)}
+#drop-fx.to-dark .dw-2{background:radial-gradient(circle,transparent 85%,rgba(123,63,228,.2) 91%,rgba(180,140,255,.5) 96%,transparent 100%)}
+#drop-fx .dw-3{width:80px;height:80px;margin:-40px 0 0 -40px;view-transition-name:drop-wave-3;background:radial-gradient(circle,transparent 88%,rgba(41,11,85,.12) 93.5%,rgba(123,63,228,.28) 97.5%,transparent 100%);filter:blur(.9px)}
+#drop-fx.to-dark .dw-3{background:radial-gradient(circle,transparent 88%,rgba(180,140,255,.16) 93.5%,rgba(245,217,0,.32) 97.5%,transparent 100%)}
 </style>
 
 <style>
